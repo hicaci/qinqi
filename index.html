@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国亲戚关系称呼计算器</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧑‍🤝‍🧑 亲戚称呼计算器</h1>
+            <p>不知道怎么称呼？点一点就知道了！</p>
+        </header>
+
+        <div class="card">
+            <div class="card-title">当前关系链</div>
+            <div class="path-display" id="pathDisplay">
+                <span class="path-placeholder">请选择关系开始计算...</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">选择关系</div>
+            <div class="relation-grid" id="relationGrid">
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">计算结果</div>
+            <div class="result-display" id="resultDisplay">
+                <div class="result-placeholder">选择关系后显示结果</div>
+            </div>
+            <div class="action-buttons">
+                <button class="btn btn-undo" id="undoBtn" disabled>↩ 撤销一步</button>
+                <button class="btn btn-secondary" id="resetBtn">🔄 重新开始</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">示例关系 <span class="badge">支持4层关系</span></div>
+            <div class="examples">
+                <div class="example-section">
+                    <div class="example-section-title">第1层：我、父母、兄弟姐妹、配偶</div>
+                    <div class="example-list">
+                        <button class="example-btn" data-chain="爸爸">爸爸</button>
+                        <button class="example-btn" data-chain="妈妈">妈妈</button>
+                        <button class="example-btn" data-chain="哥哥">哥哥</button>
+                        <button class="example-btn" data-chain="姐姐">姐姐</button>
+                    </div>
+                </div>
+                <div class="example-section">
+                    <div class="example-section-title">第2层：父母的兄弟姐妹、祖父母、子女</div>
+                    <div class="example-list">
+                        <button class="example-btn" data-chain="爸爸的哥哥">爸爸的哥哥（伯伯）</button>
+                        <button class="example-btn" data-chain="妈妈的弟弟">妈妈的弟弟（舅舅）</button>
+                        <button class="example-btn" data-chain="爸爸的爸爸">爸爸的爸爸（爷爷）</button>
+                        <button class="example-btn" data-chain="妈妈的妈妈">妈妈的妈妈（外婆）</button>
+                        <button class="example-btn" data-chain="爸爸的妻子">爸爸的妻子（妈妈）</button>
+                        <button class="example-btn" data-chain="哥哥的儿子">哥哥的儿子（侄子）</button>
+                    </div>
+                </div>
+                <div class="example-section">
+                    <div class="example-section-title">第3层：表堂兄弟姐妹、曾祖父母</div>
+                    <div class="example-list">
+                        <button class="example-btn" data-chain="爸爸的哥哥的儿子">爸爸的哥哥的儿子（堂兄弟）</button>
+                        <button class="example-btn" data-chain="爸爸的姐姐的女儿">爸爸的姐姐的女儿（表姐妹）</button>
+                        <button class="example-btn" data-chain="爸爸的爸爸的爸爸">爸爸的爸爸的爸爸（曾祖父）</button>
+                        <button class="example-btn" data-chain="爸爸的爸爸的哥哥">爸爸的爸爸的哥哥（伯祖父）</button>
+                        <button class="example-btn" data-chain="爸爸的爸爸的弟弟">爸爸的爸爸的弟弟（叔祖父）</button>
+                    </div>
+                </div>
+                <div class="example-section">
+                    <div class="example-section-title">第4层：高祖父母、玄孙辈</div>
+                    <div class="example-list">
+                        <button class="example-btn" data-chain="爸爸的爸爸的爸爸的爸爸">爸爸的爸爸的爸爸的爸爸（高祖父）</button>
+                        <button class="example-btn" data-chain="妈妈的妈妈的妈妈的妈妈">妈妈的妈妈的妈妈的妈妈（外高祖母）</button>
+                        <button class="example-btn" data-chain="儿子的儿子的儿子的儿子">儿子的儿子的儿子的儿子（玄孙）</button>
+                        <button class="example-btn" data-chain="爸爸的哥哥的儿子的儿子">爸爸的哥哥的儿子的儿子（堂侄孙）</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>中国亲戚关系称呼计算器 | 支持多层关系计算</p>
+        </footer>
+    </div>
+
+    <script src="js/kinship.js"></script>
+    <script>
+        const App = {
+            chain: [],
+            
+            init: function() {
+                this.renderRelationButtons();
+                this.bindEvents();
+                this.updateDisplay();
+            },
+            
+            renderRelationButtons: function() {
+                const grid = document.getElementById('relationGrid');
+                const relations = KinshipEngine.getAvailableRelations();
+                
+                grid.innerHTML = relations.map(r => `
+                    <button class="relation-btn" data-relation="${r.name}">
+                        <span class="icon">${r.icon}</span>
+                        <span class="label">${r.label}</span>
+                    </button>
+                `).join('');
+            },
+            
+            bindEvents: function() {
+                document.getElementById('relationGrid').addEventListener('click', (e) => {
+                    const btn = e.target.closest('.relation-btn');
+                    if (btn) {
+                        this.addRelation(btn.dataset.relation);
+                    }
+                });
+                
+                document.getElementById('undoBtn').addEventListener('click', () => {
+                    this.undo();
+                });
+                
+                document.getElementById('resetBtn').addEventListener('click', () => {
+                    this.reset();
+                });
+                
+                document.querySelectorAll('.example-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.loadExample(btn.dataset.chain);
+                    });
+                });
+            },
+            
+            addRelation: function(relation) {
+                this.chain.push(relation);
+                this.updateDisplay();
+            },
+            
+            undo: function() {
+                if (this.chain.length > 0) {
+                    this.chain.pop();
+                    this.updateDisplay();
+                }
+            },
+            
+            reset: function() {
+                this.chain = [];
+                this.updateDisplay();
+            },
+            
+            loadExample: function(chainStr) {
+                this.chain = chainStr.split('的');
+                this.updateDisplay();
+            },
+            
+            updateDisplay: function() {
+                this.updatePathDisplay();
+                this.updateResultDisplay();
+                this.updateButtons();
+            },
+            
+            updatePathDisplay: function() {
+                const display = document.getElementById('pathDisplay');
+                
+                if (this.chain.length === 0) {
+                    display.innerHTML = '<span class="path-placeholder">请选择关系开始计算...</span>';
+                    return;
+                }
+                
+                let html = '<span class="path-item">我</span>';
+                this.chain.forEach((relation, index) => {
+                    html += '<span class="path-arrow">→</span>';
+                    html += `<span class="path-item">${relation}</span>`;
+                });
+                
+                display.innerHTML = html;
+            },
+            
+            updateResultDisplay: function() {
+                const display = document.getElementById('resultDisplay');
+                
+                if (this.chain.length === 0) {
+                    display.innerHTML = '<div class="result-placeholder">选择关系后显示结果</div>';
+                    return;
+                }
+                
+                const result = KinshipEngine.calculate(this.chain);
+                display.innerHTML = `
+                    <div class="result-title">${result.title}</div>
+                    <div class="result-desc">${result.description}</div>
+                `;
+            },
+            
+            updateButtons: function() {
+                const undoBtn = document.getElementById('undoBtn');
+                undoBtn.disabled = this.chain.length === 0;
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            App.init();
+        });
+    </script>
+</body>
+</html>
